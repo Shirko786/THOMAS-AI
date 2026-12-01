@@ -1,0 +1,1 @@
+THOMAS AI Android APK build workflow updated to install platform-tools, Android 35 platform, and build-tools 35.0.0. See GitHub Actions for the build result.
