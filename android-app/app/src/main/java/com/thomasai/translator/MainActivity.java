@@ -1,0 +1,99 @@
+package com.thomasai.translator;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+import java.util.ArrayList;
+import java.util.Locale;
+
+public class MainActivity extends Activity {
+    private WebView webView;
+    private SpeechRecognizer recognizer;
+    private TextToSpeech tts;
+    private String pendingLanguage = "en-US";
+    private static final int AUDIO_PERMISSION = 41;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        webView = new WebView(this);
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(true);
+        settings.setAllowFileAccessFromFileURLs(true);
+        settings.setAllowUniversalAccessFromFileURLs(true);
+        webView.setWebViewClient(new WebViewClient());
+        webView.addJavascriptInterface(new NativeBridge(), "Android");
+        setContentView(webView);
+        webView.loadUrl("file:///android_asset/index.html");
+        tts = new TextToSpeech(this, status -> { });
+    }
+
+    private class NativeBridge {
+        @JavascriptInterface public void startListening(String language) { runOnUiThread(() -> beginRecognition(language)); }
+        @JavascriptInterface public void stopListening() { runOnUiThread(() -> { if (recognizer != null) recognizer.stopListening(); }); }
+        @JavascriptInterface public void speakText(String text, String language) {
+            runOnUiThread(() -> { if (tts != null) { tts.setLanguage(Locale.forLanguageTag(language)); tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "thomas-translation"); } });
+        }
+        @JavascriptInterface public void copyText(String text) {
+            runOnUiThread(() -> { ClipboardManager cb = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE); cb.setPrimaryClip(ClipData.newPlainText("THOMAS AI", text)); Toast.makeText(MainActivity.this, "متن کاپي شو", Toast.LENGTH_SHORT).show(); });
+        }
+    }
+
+    private void beginRecognition(String language) {
+        pendingLanguage = language;
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, AUDIO_PERMISSION); return; }
+        startRecognizer();
+    }
+
+    private void startRecognizer() {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) { sendToPage("onNativeSpeechError", "speech_unavailable"); return; }
+        if (recognizer != null) recognizer.destroy();
+        recognizer = SpeechRecognizer.createSpeechRecognizer(this);
+        recognizer.setRecognitionListener(new RecognitionListener() {
+            public void onReadyForSpeech(Bundle b) { sendToPage("onNativeSpeechStatus", "listening"); }
+            public void onBeginningOfSpeech() { }
+            public void onRmsChanged(float v) { }
+            public void onBufferReceived(byte[] b) { }
+            public void onEndOfSpeech() { sendToPage("onNativeSpeechStatus", "finished"); }
+            public void onError(int e) { sendToPage("onNativeSpeechError", String.valueOf(e)); }
+            public void onResults(Bundle b) { deliver(b); }
+            public void onPartialResults(Bundle b) { deliver(b); }
+            public void onEvent(int e, Bundle b) { }
+            private void deliver(Bundle b) { ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); if(a!=null&&!a.isEmpty()) sendToPage("onNativeSpeechResult",a.get(0)); }
+        });
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, pendingLanguage);
+        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        recognizer.startListening(i);
+    }
+
+    private void sendToPage(String fn, String value) {
+        String safe = org.json.JSONObject.quote(value);
+        runOnUiThread(() -> webView.evaluateJavascript("window." + fn + "(" + safe + ")", null));
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == AUDIO_PERMISSION && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) startRecognizer();
+        else if (requestCode == AUDIO_PERMISSION) sendToPage("onNativeSpeechError", "permission_denied");
+    }
+    @Override public void onBackPressed() { if (webView != null && webView.canGoBack()) webView.goBack(); else super.onBackPressed(); }
+    @Override protected void onDestroy() { if (recognizer != null) recognizer.destroy(); if (tts != null) tts.shutdown(); if (webView != null) webView.destroy(); super.onDestroy(); }
+}
