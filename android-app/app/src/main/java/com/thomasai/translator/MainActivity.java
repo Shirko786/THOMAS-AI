@@ -8,6 +8,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.provider.Settings;
+import android.net.Uri;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -45,6 +47,23 @@ public class MainActivity extends Activity {
     }
 
     private class NativeBridge {
+        @JavascriptInterface public void showFloatingMic() {
+            runOnUiThread(() -> {
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, AUDIO_PERMISSION);
+                    Toast.makeText(MainActivity.this, "لومړی د مایکروفون اجازه ورکړئ، بیا تڼۍ فعاله کړئ", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (!Settings.canDrawOverlays(MainActivity.this)) {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+                    Toast.makeText(MainActivity.this, "د نورو اپونو پر سر د ښکاره کېدو اجازه فعاله کړئ", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Intent service = new Intent(MainActivity.this, FloatingMicService.class);
+                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service); else startService(service);
+                Toast.makeText(MainActivity.this, "د THOMAS AI مایکروفون تڼۍ فعاله شوه", Toast.LENGTH_SHORT).show();
+            });
+        }
         @JavascriptInterface public void startListening(String language) { runOnUiThread(() -> beginRecognition(language)); }
         @JavascriptInterface public void stopListening() { runOnUiThread(() -> { if (recognizer != null) recognizer.stopListening(); }); }
         @JavascriptInterface public void speakText(String text, String language) {
