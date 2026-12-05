@@ -17,6 +17,7 @@ import java.io.*;
 import java.util.*;
 
 public class FloatingMicService extends Service {
+    public static volatile boolean running = false;
     private WindowManager wm;
     private TextView bubble, result;
     private WindowManager.LayoutParams params;
@@ -28,6 +29,7 @@ public class FloatingMicService extends Service {
 
     @Override public void onCreate(){
         super.onCreate();
+        running = true;
         createChannel();
         Notification notification=new Notification.Builder(this,"thomas_mic")
           .setContentTitle("THOMAS AI").setContentText("د مایکروفون ژباړه فعاله ده")
@@ -46,9 +48,9 @@ public class FloatingMicService extends Service {
     }
     private void showBubble(){
         LinearLayout box=new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setGravity(Gravity.CENTER);
-        bubble=new TextView(this); bubble.setText("🎙"); bubble.setTextSize(25); bubble.setTextColor(Color.WHITE); bubble.setGravity(Gravity.CENTER);
-        GradientDrawable bg=new GradientDrawable(); bg.setShape(GradientDrawable.OVAL); bg.setColor(Color.rgb(8,112,77)); bg.setStroke(3,Color.rgb(231,196,106)); bubble.setBackground(bg);
-        bubble.setLayoutParams(new LinearLayout.LayoutParams(62,62));
+        bubble=new TextView(this); bubble.setText("🎙️"); bubble.setTextSize(27); bubble.setTextColor(Color.WHITE); bubble.setGravity(Gravity.CENTER);
+        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{Color.rgb(72,244,177),Color.rgb(9,151,101),Color.rgb(2,61,43)}); bg.setShape(GradientDrawable.OVAL); bg.setStroke(3,Color.rgb(255,220,123)); bubble.setBackground(bg); bubble.setElevation(22f); bubble.setShadowLayer(13f,0f,7f,0xAA000000);
+        bubble.setLayoutParams(new LinearLayout.LayoutParams(68,68));
         result=new TextView(this); result.setTextColor(Color.WHITE); result.setTextSize(14); result.setPadding(12,8,12,8); result.setMaxWidth(300); result.setBackgroundColor(Color.rgb(7,42,33)); result.setVisibility(View.GONE);
         box.addView(bubble); box.addView(result);
         int type=Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE;
@@ -76,12 +78,12 @@ public class FloatingMicService extends Service {
             if(recognizer!=null) recognizer.destroy();
             recognizer=SpeechRecognizer.createSpeechRecognizer(this);
             recognizer.setRecognitionListener(new RecognitionListener(){
-                public void onReadyForSpeech(Bundle b){listening=true;showResult("غږ اورم... خبرې وکړئ");bubble.setText("⏹");}
+                public void onReadyForSpeech(Bundle b){listening=true;showResult("غږ اورم... خبرې وکړئ");bubble.setText("⏹️");}
                 public void onBeginningOfSpeech(){}
                 public void onRmsChanged(float v){}
                 public void onBufferReceived(byte[] b){}
                 public void onEndOfSpeech(){showResult("ژباړه روانه ده...");}
-                public void onError(int e){listening=false;bubble.setText("🎙");showResult("غږ پېژندنه ونه شوه. بیا کېکاږئ.");}
+                public void onError(int e){listening=false;bubble.setText("🎙️");showResult("غږ پېژندنه ونه شوه. بیا کېکاږئ.");}
                 public void onResults(Bundle b){ArrayList<String>a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);if(a!=null&&!a.isEmpty()) translate(a.get(0));else {listening=false;bubble.setText("🎙");}}
                 public void onPartialResults(Bundle b){}
                 public void onEvent(int e,Bundle b){}
@@ -115,5 +117,5 @@ public class FloatingMicService extends Service {
     private void showResult(String text){if(result!=null){result.setText(text);result.setVisibility(View.VISIBLE);}}
     @Override public int onStartCommand(Intent i,int flags,int startId){return START_STICKY;}
     @Override public IBinder onBind(Intent i){return null;}
-    @Override public void onDestroy(){if(recognizer!=null)recognizer.destroy();if(tts!=null)tts.shutdown();if(wm!=null&&bubble!=null&&bubble.getTag() instanceof View){try{wm.removeView((View)bubble.getTag());}catch(Exception ignored){}}super.onDestroy();}
+    @Override public void onDestroy(){running=false;if(recognizer!=null)recognizer.destroy();if(tts!=null)tts.shutdown();if(wm!=null&&bubble!=null&&bubble.getTag() instanceof View){try{wm.removeView((View)bubble.getTag());}catch(Exception ignored){}}super.onDestroy();}
 }
