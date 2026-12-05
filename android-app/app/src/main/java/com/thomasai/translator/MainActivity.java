@@ -14,6 +14,7 @@ import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
+import com.google.mlkit.nl.languageid.LanguageIdentification;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -64,6 +65,7 @@ public class MainActivity extends Activity {
                 Toast.makeText(MainActivity.this, "د THOMAS AI مایکروفون تڼۍ فعاله شوه", Toast.LENGTH_SHORT).show();
             });
         }
+        @JavascriptInterface public void identifyLanguage(String text) { LanguageIdentification.getClient().identifyLanguage(text).addOnSuccessListener(code -> sendToPage("onNativeLanguageDetected", code)).addOnFailureListener(e -> sendToPage("onNativeLanguageDetected", "und")); }
         @JavascriptInterface public void startListening(String language) { runOnUiThread(() -> beginRecognition(language)); }
         @JavascriptInterface public void stopListening() { runOnUiThread(() -> { if (recognizer != null) recognizer.stopListening(); }); }
         @JavascriptInterface public void speakText(String text, String language) {
