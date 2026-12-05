@@ -92,7 +92,7 @@ public class MainActivity extends Activity {
             public void onEndOfSpeech() { sendToPage("onNativeSpeechStatus", "finished"); }
             public void onError(int e) { sendToPage("onNativeSpeechError", String.valueOf(e)); }
             public void onResults(Bundle b) { deliver(b); }
-            public void onPartialResults(Bundle b) { deliver(b); }
+            public void onPartialResults(Bundle b) { }
             public void onEvent(int e, Bundle b) { }
             private void deliver(Bundle b) { ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); if(a!=null&&!a.isEmpty()) sendToPage("onNativeSpeechResult",a.get(0)); }
         });
