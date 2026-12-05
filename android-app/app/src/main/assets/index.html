@@ -90,6 +90,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </section>
 
 <section class="card">
+  <div class="section-title">پر سکرین د مایکروفون تڼۍ</div>
+  <p class="small">دا خوځنده تڼۍ په نورو اپونو، لکه WhatsApp، کې هم ښکاره کېدای شي. پر تڼۍ کلیک وکړئ چې خبرې واوري؛ اوږد فشار د ژباړې لوری بدلوي. د Android اجازې ته اړتیا لري.</p>
+  <button class="primary" id="overlayBtn" style="width:100%">🎙️ خوځنده مایکروفون فعاله کړه</button>
+</section>
+
+<section class="card">
   <div class="section-title">د WhatsApp ویډیو کال په اړه</div>
   <p class="small">دا لومړنۍ ویب نسخه د WhatsApp کال دننه غږ نه شي نیولای او نه یې په اتومات ډول ژباړلای شي. د ویډیو کال لپاره به جلا Android نسخه او د موبایل د غږیزو اجازو تخنیکي ازموینه پکار وي. دا نسخه د کال تر څنګ د متن او مایکروفون له لارې د ژباړې د ازموینې لپاره ده.</p>
 </section>
@@ -183,6 +189,7 @@ $("copyBtn").addEventListener("click", async ()=>{
   try{await navigator.clipboard.writeText($("outputText").textContent);setStatus("ژباړل شوی متن کاپي شو.");}
   catch(e){setStatus("کاپي ممکن نه شو؛ متن په لاس انتخاب کړئ.",true);}
 });
+$("overlayBtn").addEventListener("click", ()=>{ if(window.Android){Android.showFloatingMic();} else {setStatus("دا ځانګړنه یوازې په Android اپ کې فعاله ده.",true);} });
 $("clearBtn").addEventListener("click", ()=>{
   $("inputText").value="";$("outputText").textContent="";
   $("speakBtn").disabled=true;$("copyBtn").disabled=true;
