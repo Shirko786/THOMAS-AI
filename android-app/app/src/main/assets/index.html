@@ -25,6 +25,9 @@ select:focus,textarea:focus{border-color:var(--green)}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 button{font:inherit;cursor:pointer}
 .primary{flex:1;min-width:145px;border:0;border-radius:14px;padding:13px 15px;background:linear-gradient(135deg,#27d69a,#0b9b68);color:#032217;font-weight:750}
+.overlay-toggle{width:100%;min-height:58px;border:1px solid #8af0c7;border-radius:17px;background:linear-gradient(145deg,#55f0b4 0%,#16b77e 42%,#07583e 100%);color:#032217;font-weight:800;font-size:16px;box-shadow:inset 0 3px 2px #ffffff88,inset 0 -5px 8px #003d2c88,0 9px 0 #043d2d,0 14px 22px #0008;text-shadow:0 1px #ffffff66;display:flex;align-items:center;justify-content:center;gap:12px}
+.overlay-toggle:active{transform:translateY(5px);box-shadow:inset 0 2px 5px #003d2c88,0 3px 0 #043d2d,0 7px 12px #0007}
+.overlay-toggle .orb{width:35px;height:35px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#ffffff,#b5ffe0 35%,#078452 100%);box-shadow:inset 0 2px 3px #fff,0 3px 6px #00452f88;font-size:21px}
 .secondary{flex:1;min-width:120px;border:1px solid #47725e;border-radius:14px;padding:12px;background:#14382b;color:var(--text)}
 button:disabled{opacity:.45;cursor:not-allowed}
 .status{font-size:13px;color:var(--muted);min-height:22px;margin-top:10px}
@@ -92,7 +95,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <section class="card">
   <div class="section-title">پر سکرین د مایکروفون تڼۍ</div>
   <p class="small">دا خوځنده تڼۍ په نورو اپونو، لکه WhatsApp، کې هم ښکاره کېدای شي. پر تڼۍ کلیک وکړئ چې خبرې واوري؛ اوږد فشار د ژباړې لوری بدلوي. د Android اجازې ته اړتیا لري.</p>
-  <button class="primary" id="overlayBtn" style="width:100%">🎙️ خوځنده مایکروفون فعاله کړه</button>
+  <button class="overlay-toggle" id="overlayBtn"><span class="orb">🎙️</span><span id="overlayBtnLabel">خوځنده مایکروفون فعاله کړه</span></button>
+  <div class="small" id="overlayStatus" style="text-align:center;margin-top:14px">اوس مهال بنده ده</div>
 </section>
 
 <section class="card">
@@ -190,7 +194,17 @@ $("copyBtn").addEventListener("click", async ()=>{
   try{await navigator.clipboard.writeText($("outputText").textContent);setStatus("ژباړل شوی متن کاپي شو.");}
   catch(e){setStatus("کاپي ممکن نه شو؛ متن په لاس انتخاب کړئ.",true);}
 });
-$("overlayBtn").addEventListener("click", ()=>{ if(window.Android){Android.showFloatingMic();} else {setStatus("دا ځانګړنه یوازې په Android اپ کې فعاله ده.",true);} });
+let overlayEnabled = !!(window.Android && Android.isFloatingMicRunning && Android.isFloatingMicRunning());
+function paintOverlayState(){
+  $("overlayBtnLabel").textContent=overlayEnabled?"خوځنده مایکروفون بنده کړه":"خوځنده مایکروفون فعاله کړه";
+  $("overlayStatus").textContent=overlayEnabled?"فعاله ده — په نورو اپونو کې هم ښکاري":"اوس مهال بنده ده";
+}
+window.onFloatingMicState = state => { overlayEnabled=(state==="on"); paintOverlayState(); };
+$("overlayBtn").addEventListener("click", ()=>{
+  if(!window.Android){setStatus("دا ځانګړنه یوازې په Android اپ کې فعاله ده.",true);return;}
+  if(overlayEnabled) Android.hideFloatingMic(); else Android.showFloatingMic();
+});
+paintOverlayState();
 $("clearBtn").addEventListener("click", ()=>{
   $("inputText").value="";$("outputText").textContent="";
   $("speakBtn").disabled=true;$("copyBtn").disabled=true;
