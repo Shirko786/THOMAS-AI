@@ -91,6 +91,9 @@ public class FloatingMicService extends Service {
             Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,languages[pair][0]);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,languages[pair][0]);
+            // Let the installed system provider (often Google) use online recognition if available.
+            i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,false);
             i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,false);
             recognizer.startListening(i);
         }catch(Exception e){listening=false;bubble.setText("🎙");showResult("مایکروفون پیل نه شو");}
