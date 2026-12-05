@@ -48,8 +48,10 @@ public class MainActivity extends Activity {
     }
 
     private class NativeBridge {
+        @JavascriptInterface public boolean isFloatingMicRunning() { return FloatingMicService.running; }
         @JavascriptInterface public void showFloatingMic() {
             runOnUiThread(() -> {
+                if (FloatingMicService.running) return;
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                     requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, AUDIO_PERMISSION);
                     Toast.makeText(MainActivity.this, "لومړی د مایکروفون اجازه ورکړئ، بیا تڼۍ فعاله کړئ", Toast.LENGTH_LONG).show();
@@ -62,7 +64,15 @@ public class MainActivity extends Activity {
                 }
                 Intent service = new Intent(MainActivity.this, FloatingMicService.class);
                 if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service); else startService(service);
-                Toast.makeText(MainActivity.this, "د THOMAS AI مایکروفون تڼۍ فعاله شوه", Toast.LENGTH_SHORT).show();
+                Toast.makeText(MainActivity.this, "د THOMAS AI خوځنده مایکروفون فعال شو", Toast.LENGTH_SHORT).show();
+                sendToPage("onFloatingMicState", "on");
+            });
+        }
+        @JavascriptInterface public void hideFloatingMic() {
+            runOnUiThread(() -> {
+                stopService(new Intent(MainActivity.this, FloatingMicService.class));
+                Toast.makeText(MainActivity.this, "د THOMAS AI خوځنده تڼۍ بنده شوه", Toast.LENGTH_SHORT).show();
+                sendToPage("onFloatingMicState", "off");
             });
         }
         @JavascriptInterface public void identifyLanguage(String text) { LanguageIdentification.getClient().identifyLanguage(text).addOnSuccessListener(code -> sendToPage("onNativeLanguageDetected", code)).addOnFailureListener(e -> sendToPage("onNativeLanguageDetected", "und")); }
