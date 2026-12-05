@@ -54,17 +54,18 @@ public class FloatingMicService extends Service {
         int type=Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE;
         params=new WindowManager.LayoutParams(-2,-2,type,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);
         params.gravity=Gravity.TOP|Gravity.START; params.x=18; params.y=260;
-        final int[] start={0,0}; final float[] touch={0,0};
+        final int[] start={0,0}; final float[] touch={0,0}; final boolean[] longPressed={false}; final Handler holdHandler=new Handler(); final Runnable holdAction=()->{ longPressed[0]=true; pair=(pair+1)%languages.length; result.setText("ژبې بدلې شوې: "+languages[pair][0]+" → "+languages[pair][1]); result.setVisibility(View.VISIBLE); };
         bubble.setOnTouchListener((v,e)->{
             switch(e.getAction()){
-                case MotionEvent.ACTION_DOWN: touch[0]=e.getRawX();touch[1]=e.getRawY();start[0]=params.x;start[1]=params.y;return true;
-                case MotionEvent.ACTION_MOVE: params.x=start[0]+(int)(e.getRawX()-touch[0]);params.y=start[1]+(int)(e.getRawY()-touch[1]);wm.updateViewLayout(box,params);return true;
+                case MotionEvent.ACTION_DOWN: touch[0]=e.getRawX();touch[1]=e.getRawY();start[0]=params.x;start[1]=params.y;longPressed[0]=false;holdHandler.postDelayed(holdAction,650);return true;
+                case MotionEvent.ACTION_MOVE: if(Math.abs(e.getRawX()-touch[0])+Math.abs(e.getRawY()-touch[1])>20) holdHandler.removeCallbacks(holdAction);params.x=start[0]+(int)(e.getRawX()-touch[0]);params.y=start[1]+(int)(e.getRawY()-touch[1]);wm.updateViewLayout(box,params);return true;
                 case MotionEvent.ACTION_UP:
-                    if(Math.abs(e.getRawX()-touch[0])+Math.abs(e.getRawY()-touch[1])<18){ if(listening) stopListening(); else startListening(); }
+                    holdHandler.removeCallbacks(holdAction);
+                    if(!longPressed[0] && Math.abs(e.getRawX()-touch[0])+Math.abs(e.getRawY()-touch[1])<18){ if(listening) stopListening(); else startListening(); }
                     return true;
             } return true;
         });
-        bubble.setOnLongClickListener(v->{pair=(pair+1)%languages.length;result.setText("ژبې بدلې شوې: "+languages[pair][0]+" → "+languages[pair][1]);result.setVisibility(View.VISIBLE);return true;});
+        
         wm.addView(box,params);
         bubble.setTag(box);
     }
