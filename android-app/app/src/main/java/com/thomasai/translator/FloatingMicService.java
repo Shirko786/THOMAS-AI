@@ -23,7 +23,7 @@ public class FloatingMicService extends Service {
     private TextToSpeech tts;
     private boolean listening=false;
     private int pair=0;
-    private final String[][] languages={{"ps-AF","en","en-US"},{"en-US","ps","ps-AF"},{"th-TH","ps","ps-AF"},{"ps-AF","th","th-TH"}};
+    private final String[][] languages={{"ps-AF","ps","en","en-US"},{"en-US","en","ps","ps-AF"},{"th-TH","th","ps","ps-AF"},{"ps-AF","ps","th","th-TH"}};
 
     @Override public void onCreate(){
         super.onCreate();
@@ -92,18 +92,19 @@ public class FloatingMicService extends Service {
         }catch(Exception e){listening=false;bubble.setText("🎙");showResult("مایکروفون پیل نه شو");}
     }
     private void stopListening(){listening=false;if(recognizer!=null)recognizer.cancel();bubble.setText("🎙");showResult("مایکروفون بند شو");}
+    private String readResponse(InputStream input) throws Exception { BufferedReader reader=new BufferedReader(new InputStreamReader(input,"UTF-8")); StringBuilder out=new StringBuilder(); String line; while((line=reader.readLine())!=null) out.append(line); reader.close(); return out.toString(); }
     private void translate(String text){
         new Thread(()->{
             String translated;
             try{
-                String url="https://api.mymemory.translated.net/get?q="+URLEncoder.encode(text,"UTF-8")+"&langpair="+URLEncoder.encode(languages[pair][1],"UTF-8");
+                String url="https://api.mymemory.translated.net/get?q="+URLEncoder.encode(text,"UTF-8")+"&langpair="+URLEncoder.encode(languages[pair][1]+"|"+languages[pair][2],"UTF-8");
                 HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(12000);c.setReadTimeout(15000);
-                try{JSONObject j=new JSONObject(new String(c.getInputStream().readAllBytes(),"UTF-8"));translated=j.getJSONObject("responseData").getString("translatedText");}
+                try{JSONObject j=new JSONObject(readResponse(c.getInputStream()));translated=j.getJSONObject("responseData").getString("translatedText");}
                 finally{c.disconnect();}
                 final String out=translated;
                 new Handler(Looper.getMainLooper()).post(()->{
                     showResult(out);
-                    if(tts!=null){tts.setLanguage(Locale.forLanguageTag(languages[pair][2]));tts.speak(out,TextToSpeech.QUEUE_FLUSH,null,"thomas-overlay");}
+                    if(tts!=null){tts.setLanguage(Locale.forLanguageTag(languages[pair][3]));tts.speak(out,TextToSpeech.QUEUE_FLUSH,null,"thomas-overlay");}
                     listening=false;bubble.setText("🎙");
                 });
             }catch(Exception e){new Handler(Looper.getMainLooper()).post(()->{showResult("ژباړه ونه شوه؛ انټرنېټ وګورئ");listening=false;bubble.setText("🎙");});}
