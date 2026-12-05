@@ -165,7 +165,8 @@ $("translateBtn").addEventListener("click", async ()=>{
     setStatus("ژباړه ونه شوه. انټرنېټ وګورئ؛ کېدای شي وړیا خدمت موقتي محدود وي.",true);
   }finally{$("translateBtn").disabled=false;}
 });
-window.onNativeSpeechResult = text => { $("inputText").value=text; $("translateBtn").click(); };
+window.onNativeSpeechResult = text => { $("inputText").value=text; if(window.Android && Android.identifyLanguage){ Android.identifyLanguage(text); } else { $("translateBtn").click(); } };
+window.onNativeLanguageDetected = code => { if(["ps","en","th"].includes(code)){ $("sourceLang").value=code; if($("targetLang").value===code){ $("targetLang").value=(code==="ps"?"en":"ps"); } updateTargetLabel(); setStatus("ژبه وپېژندل شوه: "+langNames[code]); } $("translateBtn").click(); };
 window.onNativeSpeechStatus = status => {
   if(status==="listening"){listening=true;$("micBtn").textContent="⏹️ ثبت بند کړه";}
   if(status==="finished"){listening=false;$("micBtn").textContent="🎙️ خبرې ثبت کړه";}
