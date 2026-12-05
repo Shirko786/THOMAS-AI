@@ -10,4 +10,7 @@ android {
         versionCode 1
         versionName '1.0.0'
     }
+    dependencies {
+        implementation 'com.google.mlkit:language-id:17.0.6'
+    }
 }
