@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.*;
 import android.provider.Settings;
 import android.speech.*;
+import android.speech.tts.TextToSpeech;
 import android.view.*;
 import android.widget.*;
 import org.json.JSONObject;
